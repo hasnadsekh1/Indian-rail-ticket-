@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Indian Travel Tracker</string>
+    <string name="app_full_title_en">Indian Rail, Bus, Ferry &amp; Travel Tracking</string>
+    <string name="app_full_title_bn">ইন্ডিয়ান রেল, বাস, ফেরি ও ট্রাভেল ট্র্যাকিং</string>
+    <string name="developer_credit">Developed by Hasnad Sekh | ডেভেলপার: হাসনাদ শেখ</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="ad_banner_label">Reserved Sponsor &amp; Travel Advisory Banner Slot (54dp)</string>
+    <string name="tab_local_trains">Local Trains</string>
+    <string name="tab_express_trains">Express Trains</string>
+    <string name="tab_metro_rail">Metro Rail</string>
+    <string name="tab_govt_bus">Govt Bus</string>
+    <string name="tab_ferry_ghat">Ferry Ghat</string>
+    <string name="tab_cab_bike">Cab &amp; Bike</string>
+    <string name="tab_hotels_spots">Hotels &amp; Spots</string>
+    <string name="tab_hospitals_blood">Hospitals &amp; Blood</string>
+    <string name="tab_satellite_map">Satellite Map</string>
+    <string name="tab_trip_tools">Trip Tools</string>
+    <string name="tab_sos_medical">SOS &amp; Medical ID</string>
+    <string name="tab_community_posts">Community Posts</string>
+</resources>

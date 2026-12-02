@@ -1,0 +1,6 @@
+{
+  "name": "Indian Travel Tracker",
+  "description": "Indian Rail, Bus, Ferry & Travel Tracking app by Hasnad Sekh with Local/Express/Metro/Bus timetables, live GPS on-board tracker, Bengali/English voice announcer, and offline travel tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
