@@ -17,6 +17,8 @@ import com.example.data.GpsTelemetry
 import com.example.data.GroupCompanion
 import com.example.data.HospitalDetail
 import com.example.data.IndianState
+import com.example.data.LiveTrainBoardSnapshot
+import com.example.data.LiveTrainStatusEngine
 import com.example.data.LocalTrain
 import com.example.data.MapAmenityPin
 import com.example.data.MapFocusTarget
@@ -123,11 +125,21 @@ class TransitViewModel(application: Application) : AndroidViewModel(application)
     private val _isSirenActive = MutableStateFlow(false)
     val isSirenActive: StateFlow<Boolean> = _isSirenActive.asStateFlow()
 
+    // Real-Time Live Running Train Priority & Auto-Sorting Board (auto-updates every 30s)
+    private val _liveTrainBoard = MutableStateFlow(LiveTrainStatusEngine.computeSnapshot())
+    val liveTrainBoard: StateFlow<LiveTrainBoardSnapshot> = _liveTrainBoard.asStateFlow()
+
     init {
         viewModelScope.launch {
             while (true) {
                 _clockState.value = currentClockState()
                 delay(1000L)
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                _liveTrainBoard.value = LiveTrainStatusEngine.computeSnapshot()
+                delay(30_000L)
             }
         }
     }
@@ -153,9 +165,10 @@ class TransitViewModel(application: Application) : AndroidViewModel(application)
      * with automatic offline fallback cache preservation.
      */
     fun syncLiveGovtAndRoutes() {
+        _liveTrainBoard.value = LiveTrainStatusEngine.computeSnapshot()
         if (_isSyncingLive.value) return
         if (!isOnline.value) {
-            _snackbarMessage.value = "Offline Mode: Verified local schedules & cache active (${preferences.value.lastLiveSyncLabel})"
+            _snackbarMessage.value = "Offline Mode: Live train positions refreshed & local cache active (${preferences.value.lastLiveSyncLabel})"
             return
         }
         viewModelScope.launch {

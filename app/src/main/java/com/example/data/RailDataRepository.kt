@@ -339,6 +339,138 @@ object RailDataRepository {
                 RouteStop("Jalpaiguri", "জলপাইগুড়ি", "JPG", "09:20", 37.0, 26.5276, 88.7204, "PF 1"),
                 RouteStop("Haldibari", "হলদিবাড়ি", "HDB", "10:00", 59.0, 26.3324, 88.7717, "PF 1")
             )
+        ),
+
+        // MIDDAY, EVENING & LATE-NIGHT COMMUTER COVERAGE (Sealdah South, North, Howrah & North Bengal)
+        LocalTrain(
+            id = "loc_34796",
+            number = "34796",
+            nameEn = "Sealdah – Namkhana Midday Local",
+            nameBn = "শিয়ালদহ – নামখানা দুপুরের লোকাল",
+            corridor = LocalCorridor.SEALDAH_SOUTH,
+            southBranch = SealdahSouthBranch.NAMKHANA,
+            departureTime = "10:50",
+            arrivalTime = "13:28",
+            frequency = "Daily",
+            coaches = "12-Car EMU",
+            platform = "PF 16",
+            fareInr = 25,
+            stops = listOf(
+                RouteStop("Sealdah", "শিয়ালদহ", "SDAH", "10:50", 0.0, 22.5656, 88.3705, "PF 16"),
+                RouteStop("Ballygunge Jn", "বালিগঞ্জ জংশন", "BLN", "11:02", 6.0, 22.5269, 88.3688, "PF 3"),
+                RouteStop("Sonarpur Jn", "সোনারপুর জংশন", "SPR", "11:21", 16.5, 22.4439, 88.4267, "PF 2"),
+                RouteStop("Baruipur Jn", "বারুইপুর জংশন", "BRP", "11:34", 24.5, 22.3596, 88.4317, "PF 3"),
+                RouteStop("Lakshmikantapur", "লক্ষ্মীকান্তপুর", "LKPR", "12:22", 61.0, 22.1098, 88.3228, "PF 2"),
+                RouteStop("Kakdwip", "কাকদ্বীপ", "KWDP", "13:05", 94.0, 21.8763, 88.1852, "PF 1"),
+                RouteStop("Namkhana", "নামখানা", "NMKA", "13:28", 108.0, 21.7689, 88.2314, "PF 1")
+            )
+        ),
+        LocalTrain(
+            id = "loc_34840",
+            number = "34840",
+            nameEn = "Sealdah – Diamond Harbour Afternoon Local",
+            nameBn = "শিয়ালদহ – ডায়মন্ড হারবার বিকেলের লোকাল",
+            corridor = LocalCorridor.SEALDAH_SOUTH,
+            southBranch = SealdahSouthBranch.DIAMOND_HARBOUR,
+            departureTime = "15:10",
+            arrivalTime = "16:46",
+            frequency = "Daily",
+            coaches = "12-Car EMU",
+            platform = "PF 15",
+            fareInr = 15,
+            stops = listOf(
+                RouteStop("Sealdah", "শিয়ালদহ", "SDAH", "15:10", 0.0, 22.5656, 88.3705, "PF 15"),
+                RouteStop("Ballygunge Jn", "বালিগঞ্জ জংশন", "BLN", "15:22", 6.0, 22.5269, 88.3688, "PF 3"),
+                RouteStop("Sonarpur Jn", "সোনারপুর জংশন", "SPR", "15:40", 16.5, 22.4439, 88.4267, "PF 2"),
+                RouteStop("Baruipur Jn", "বারুইপুর জংশন", "BRP", "15:52", 24.5, 22.3596, 88.4317, "PF 4"),
+                RouteStop("Magrahat", "মগরাহাট", "MGT", "16:15", 40.0, 22.2443, 88.3689, "PF 2"),
+                RouteStop("Diamond Harbour", "ডায়মন্ড হারবার", "DH", "16:46", 60.0, 22.1927, 88.1895, "PF 1")
+            )
+        ),
+        LocalTrain(
+            id = "loc_34798",
+            number = "34798",
+            nameEn = "Sealdah – Namkhana Evening Local",
+            nameBn = "শিয়ালদহ – নামখানা সন্ধ্যার লোকাল",
+            corridor = LocalCorridor.SEALDAH_SOUTH,
+            southBranch = SealdahSouthBranch.NAMKHANA,
+            departureTime = "18:30",
+            arrivalTime = "21:08",
+            frequency = "Daily",
+            coaches = "12-Car EMU",
+            platform = "PF 17",
+            fareInr = 25,
+            stops = listOf(
+                RouteStop("Sealdah", "শিয়ালদহ", "SDAH", "18:30", 0.0, 22.5656, 88.3705, "PF 17"),
+                RouteStop("Ballygunge Jn", "বালিগঞ্জ জংশন", "BLN", "18:43", 6.0, 22.5269, 88.3688, "PF 3"),
+                RouteStop("Sonarpur Jn", "সোনারপুর জংশন", "SPR", "19:02", 16.5, 22.4439, 88.4267, "PF 2"),
+                RouteStop("Baruipur Jn", "বারুইপুর জংশন", "BRP", "19:15", 24.5, 22.3596, 88.4317, "PF 3"),
+                RouteStop("Lakshmikantapur", "লক্ষ্মীকান্তপুর", "LKPR", "20:04", 61.0, 22.1098, 88.3228, "PF 2"),
+                RouteStop("Kakdwip", "কাকদ্বীপ", "KWDP", "20:46", 94.0, 21.8763, 88.1852, "PF 1"),
+                RouteStop("Namkhana", "নামখানা", "NMKA", "21:08", 108.0, 21.7689, 88.2314, "PF 1")
+            )
+        ),
+        LocalTrain(
+            id = "loc_34546",
+            number = "34546",
+            nameEn = "Sealdah – Canning Late Evening Local",
+            nameBn = "শিয়ালদহ – ক্যানিং রাতের লোকাল",
+            corridor = LocalCorridor.SEALDAH_SOUTH,
+            southBranch = SealdahSouthBranch.CANNING,
+            departureTime = "21:15",
+            arrivalTime = "22:32",
+            frequency = "Daily",
+            coaches = "12-Car EMU",
+            platform = "PF 19",
+            fareInr = 15,
+            stops = listOf(
+                RouteStop("Sealdah", "শিয়ালদহ", "SDAH", "21:15", 0.0, 22.5656, 88.3705, "PF 19"),
+                RouteStop("Ballygunge Jn", "বালিগঞ্জ জংশন", "BLN", "21:27", 6.0, 22.5269, 88.3688, "PF 3"),
+                RouteStop("Sonarpur Jn", "সোনারপুর জংশন", "SPR", "21:46", 16.5, 22.4439, 88.4267, "PF 4"),
+                RouteStop("Ghutiari Sharif", "ঘুটিয়ারি শরিফ", "GOF", "22:07", 31.0, 22.3623, 88.5504, "PF 2"),
+                RouteStop("Canning", "ক্যানিং", "CG", "22:32", 45.0, 22.3106, 88.6656, "PF 1")
+            )
+        ),
+        LocalTrain(
+            id = "loc_37845",
+            number = "37845",
+            nameEn = "Howrah – Barddhaman Evening Local",
+            nameBn = "হাওড়া – বর্ধমান সন্ধ্যার লোকাল",
+            corridor = LocalCorridor.HOWRAH,
+            departureTime = "19:45",
+            arrivalTime = "22:15",
+            frequency = "Daily",
+            coaches = "12-Car EMU",
+            platform = "PF 6",
+            fareInr = 25,
+            stops = listOf(
+                RouteStop("Howrah Jn", "হাওড়া জংশন", "HWH", "19:45", 0.0, 22.5839, 88.3426, "PF 6"),
+                RouteStop("Sheoraphuli", "শেওড়াফুলি", "SHE", "20:18", 23.0, 22.7715, 88.3274, "PF 2"),
+                RouteStop("Bandel Jn", "ব্যান্ডেল জংশন", "BDC", "20:42", 40.0, 22.9234, 88.3782, "PF 4"),
+                RouteStop("Memari", "মেমারি", "MYM", "21:42", 82.0, 23.1753, 88.1072, "PF 2"),
+                RouteStop("Barddhaman Jn", "বর্ধমান জংশন", "BWN", "22:15", 107.0, 23.2505, 87.8700, "PF 2")
+            )
+        ),
+        LocalTrain(
+            id = "loc_31631",
+            number = "31631",
+            nameEn = "Sealdah – Ranaghat Last Local",
+            nameBn = "শিয়ালদহ – রানাঘাট শেষ লোকাল",
+            corridor = LocalCorridor.SEALDAH_NORTH,
+            departureTime = "22:45",
+            arrivalTime = "00:30",
+            frequency = "Daily",
+            coaches = "12-Car EMU",
+            platform = "PF 4",
+            fareInr = 20,
+            stops = listOf(
+                RouteStop("Sealdah", "শিয়ালদহ", "SDAH", "22:45", 0.0, 22.5656, 88.3705, "PF 4"),
+                RouteStop("Dum Dum Jn", "দমদম জংশন", "DDJ", "22:58", 7.0, 22.6214, 88.3929, "PF 2"),
+                RouteStop("Barrackpore", "ব্যারাকপুর", "BP", "23:22", 22.0, 22.7606, 88.3702, "PF 2"),
+                RouteStop("Naihati Jn", "নৈহাটি জংশন", "NH", "23:44", 38.0, 22.8931, 88.4197, "PF 3"),
+                RouteStop("Kalyani", "কল্যাণী", "KYI", "23:59", 48.0, 22.9747, 88.4488, "PF 2"),
+                RouteStop("Ranaghat Jn", "রানাঘাট জংশন", "RHA", "00:30", 74.0, 23.1782, 88.5673, "PF 1")
+            )
         )
     )
 

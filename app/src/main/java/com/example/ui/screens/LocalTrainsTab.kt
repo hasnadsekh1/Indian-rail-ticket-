@@ -60,12 +60,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.LiveTrainBoardSnapshot
+import com.example.data.LiveTrainStatus
+import com.example.data.LiveTrainStatusEngine
 import com.example.data.LocalCorridor
 import com.example.data.LocalTrain
 import com.example.data.RailDataRepository
 import com.example.data.SealdahSouthBranch
+import com.example.data.TrainLiveFilter
+import com.example.data.TrainRunState
 import com.example.platform.ExternalLinksHelper
 import com.example.ui.components.DeveloperFooterCard
+import com.example.ui.components.TrainLiveFilterRow
+import com.example.ui.components.TrainLiveStatusBanner
 import com.example.ui.theme.CoachGeneral
 import com.example.ui.theme.CoachLadies
 import com.example.ui.theme.MonoCodeFontFamily
@@ -74,6 +81,7 @@ import com.example.ui.theme.SignalSaffron
 
 @Composable
 fun LocalTrainsTab(
+    liveTrainBoard: LiveTrainBoardSnapshot,
     alertTrainIds: Set<String>,
     onToggleAlert: (LocalTrain) -> Unit,
     onOpenOnBoardTracker: (LocalTrain) -> Unit
@@ -81,12 +89,13 @@ fun LocalTrainsTab(
     val context = LocalContext.current
     var selectedCorridor by remember { mutableStateOf(LocalCorridor.SEALDAH_SOUTH) }
     var selectedSouthBranch by remember { mutableStateOf(SealdahSouthBranch.ALL) }
+    var selectedLiveFilter by remember { mutableStateOf(TrainLiveFilter.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     var showLadiesGuideDialog by remember { mutableStateOf(false) }
     var showStationCodesDialog by remember { mutableStateOf(false) }
 
-    val filteredTrains = remember(selectedCorridor, selectedSouthBranch, searchQuery) {
-        RailDataRepository.localTrains.filter { train ->
+    val baseFilteredTrains = remember(selectedCorridor, selectedSouthBranch, searchQuery, liveTrainBoard) {
+        val matched = RailDataRepository.localTrains.filter { train ->
             val matchesCorridor = selectedCorridor == LocalCorridor.ALL || train.corridor == selectedCorridor
             val matchesBranch = selectedCorridor != LocalCorridor.SEALDAH_SOUTH ||
                 selectedSouthBranch == SealdahSouthBranch.ALL ||
@@ -99,6 +108,26 @@ fun LocalTrainsTab(
                 train.stops.any { it.nameEn.lowercase().contains(q) || it.code.lowercase().contains(q) }
             matchesCorridor && matchesBranch && matchesSearch
         }
+        LiveTrainStatusEngine.sortLocalTrainsByLivePriority(matched, liveTrainBoard.localStatuses)
+    }
+
+    val liveCount = remember(baseFilteredTrains, liveTrainBoard) {
+        baseFilteredTrains.count { liveTrainBoard.localStatuses[it.id]?.state == TrainRunState.LIVE_RUNNING }
+    }
+    val upcomingCount = remember(baseFilteredTrains, liveTrainBoard) {
+        baseFilteredTrains.count { liveTrainBoard.localStatuses[it.id]?.state == TrainRunState.NEXT_UPCOMING }
+    }
+
+    val filteredTrains = remember(baseFilteredTrains, selectedLiveFilter, liveTrainBoard) {
+        when (selectedLiveFilter) {
+            TrainLiveFilter.ALL -> baseFilteredTrains
+            TrainLiveFilter.LIVE_ONLY -> baseFilteredTrains.filter {
+                liveTrainBoard.localStatuses[it.id]?.state == TrainRunState.LIVE_RUNNING
+            }
+            TrainLiveFilter.UPCOMING_NEXT -> baseFilteredTrains.filter {
+                liveTrainBoard.localStatuses[it.id]?.state == TrainRunState.NEXT_UPCOMING
+            }
+        }
     }
 
     LazyColumn(
@@ -108,6 +137,19 @@ fun LocalTrainsTab(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // Quick Live Priority Filter Toggle (All | Live Running Only | Upcoming Next)
+        item {
+            TrainLiveFilterRow(
+                selectedFilter = selectedLiveFilter,
+                allCount = baseFilteredTrains.size,
+                liveCount = liveCount,
+                upcomingCount = upcomingCount,
+                updatedTimeLabel = liveTrainBoard.updatedTimeLabel,
+                testTagPrefix = "local",
+                onSelectFilter = { selectedLiveFilter = it }
+            )
+        }
+
         // Quick Action Row: UTS Booking, Ladies Coach Guide, Station Code Dictionary
         item {
             Row(
@@ -273,6 +315,7 @@ fun LocalTrainsTab(
             items(filteredTrains, key = { it.id }) { train ->
                 LocalTrainCard(
                     train = train,
+                    liveStatus = liveTrainBoard.localStatuses[train.id],
                     isAlertEnabled = alertTrainIds.contains(train.id),
                     onToggleAlert = { onToggleAlert(train) },
                     onBoardClick = { onOpenOnBoardTracker(train) }
@@ -295,19 +338,24 @@ fun LocalTrainsTab(
 @Composable
 private fun LocalTrainCard(
     train: LocalTrain,
+    liveStatus: LiveTrainStatus?,
     isAlertEnabled: Boolean,
     onToggleAlert: () -> Unit,
     onBoardClick: () -> Unit
 ) {
+    val isLiveNow = liveStatus?.state == TrainRunState.LIVE_RUNNING
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(
-            width = if (train.isLadiesSpecial) 1.5.dp else 1.dp,
-            color = if (train.isLadiesSpecial) CoachLadies.copy(alpha = 0.6f)
-            else MaterialTheme.colorScheme.outlineVariant
+            width = if (isLiveNow || train.isLadiesSpecial) 1.5.dp else 1.dp,
+            color = when {
+                isLiveNow -> Color(0xFF16A34A).copy(alpha = 0.7f)
+                train.isLadiesSpecial -> CoachLadies.copy(alpha = 0.6f)
+                else -> MaterialTheme.colorScheme.outlineVariant
+            }
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isLiveNow) 3.dp else 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
@@ -320,6 +368,7 @@ private fun LocalTrainCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            liveStatus?.let { TrainLiveStatusBanner(status = it) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

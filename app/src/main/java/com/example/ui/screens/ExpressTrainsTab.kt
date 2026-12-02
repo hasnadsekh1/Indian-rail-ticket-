@@ -57,9 +57,16 @@ import com.example.data.CoachType
 import com.example.data.CoachUnit
 import com.example.data.ExpressTrain
 import com.example.data.IndianState
+import com.example.data.LiveTrainBoardSnapshot
+import com.example.data.LiveTrainStatus
+import com.example.data.LiveTrainStatusEngine
 import com.example.data.RailDataRepository
+import com.example.data.TrainLiveFilter
+import com.example.data.TrainRunState
 import com.example.platform.ExternalLinksHelper
 import com.example.ui.components.DeveloperFooterCard
+import com.example.ui.components.TrainLiveFilterRow
+import com.example.ui.components.TrainLiveStatusBanner
 import com.example.ui.theme.CoachAc1
 import com.example.ui.theme.CoachAc2
 import com.example.ui.theme.CoachAc3
@@ -76,17 +83,19 @@ import com.example.ui.theme.SignalSaffron
 @Composable
 fun ExpressTrainsTab(
     selectedState: IndianState,
+    liveTrainBoard: LiveTrainBoardSnapshot,
     onOpenLiveTracker: (ExpressTrain) -> Unit
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var onlySelectedState by remember { mutableStateOf(false) }
+    var selectedLiveFilter by remember { mutableStateOf(TrainLiveFilter.ALL) }
 
     val categories = listOf("All", "Vande Bharat", "Rajdhani", "Superfast")
 
-    val filteredTrains = remember(searchQuery, selectedCategory, onlySelectedState, selectedState) {
-        RailDataRepository.expressTrains.filter { train ->
+    val baseFilteredTrains = remember(searchQuery, selectedCategory, onlySelectedState, selectedState, liveTrainBoard) {
+        val matched = RailDataRepository.expressTrains.filter { train ->
             val matchesCat = selectedCategory == "All" || train.category.equals(selectedCategory, ignoreCase = true)
             val matchesState = !onlySelectedState || train.stateTags.contains(selectedState.id)
             val q = searchQuery.trim().lowercase()
@@ -98,7 +107,31 @@ fun ExpressTrainsTab(
                 train.toCode.lowercase().contains(q) ||
                 train.stops.any { it.nameEn.lowercase().contains(q) || it.code.lowercase().contains(q) }
             matchesCat && matchesState && matchesQuery
-        }.sortedByDescending { it.stateTags.contains(selectedState.id) }
+        }
+        LiveTrainStatusEngine.sortExpressTrainsByLivePriority(
+            trains = matched,
+            statuses = liveTrainBoard.expressStatuses,
+            preferredStateId = selectedState.id
+        )
+    }
+
+    val liveCount = remember(baseFilteredTrains, liveTrainBoard) {
+        baseFilteredTrains.count { liveTrainBoard.expressStatuses[it.id]?.state == TrainRunState.LIVE_RUNNING }
+    }
+    val upcomingCount = remember(baseFilteredTrains, liveTrainBoard) {
+        baseFilteredTrains.count { liveTrainBoard.expressStatuses[it.id]?.state == TrainRunState.NEXT_UPCOMING }
+    }
+
+    val filteredTrains = remember(baseFilteredTrains, selectedLiveFilter, liveTrainBoard) {
+        when (selectedLiveFilter) {
+            TrainLiveFilter.ALL -> baseFilteredTrains
+            TrainLiveFilter.LIVE_ONLY -> baseFilteredTrains.filter {
+                liveTrainBoard.expressStatuses[it.id]?.state == TrainRunState.LIVE_RUNNING
+            }
+            TrainLiveFilter.UPCOMING_NEXT -> baseFilteredTrains.filter {
+                liveTrainBoard.expressStatuses[it.id]?.state == TrainRunState.NEXT_UPCOMING
+            }
+        }
     }
 
     LazyColumn(
@@ -108,6 +141,19 @@ fun ExpressTrainsTab(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Quick Live Priority Filter Toggle (All | Live Running Only | Upcoming Next)
+        item {
+            TrainLiveFilterRow(
+                selectedFilter = selectedLiveFilter,
+                allCount = baseFilteredTrains.size,
+                liveCount = liveCount,
+                upcomingCount = upcomingCount,
+                updatedTimeLabel = liveTrainBoard.updatedTimeLabel,
+                testTagPrefix = "express",
+                onSelectFilter = { selectedLiveFilter = it }
+            )
+        }
+
         // Official IRCTC & NTES Links Row
         item {
             Row(
@@ -181,11 +227,41 @@ fun ExpressTrainsTab(
             }
         }
 
-        items(filteredTrains, key = { it.id }) { train ->
-            ExpressTrainCard(
-                train = train,
-                onTrackClick = { onOpenLiveTracker(train) }
-            )
+        if (filteredTrains.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Train,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(34.dp)
+                        )
+                        Text("No express trains match your filter", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Switch to All or clear search to view scheduled trains.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        } else {
+            items(filteredTrains, key = { it.id }) { train ->
+                ExpressTrainCard(
+                    train = train,
+                    liveStatus = liveTrainBoard.expressStatuses[train.id],
+                    onTrackClick = { onOpenLiveTracker(train) }
+                )
+            }
         }
 
         item { DeveloperFooterCard() }
@@ -195,16 +271,22 @@ fun ExpressTrainsTab(
 @Composable
 private fun ExpressTrainCard(
     train: ExpressTrain,
+    liveStatus: LiveTrainStatus?,
     onTrackClick: () -> Unit
 ) {
     var selectedCoach by remember(train.id) { mutableStateOf<CoachUnit?>(null) }
     val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
+    val isLiveNow = liveStatus?.state == TrainRunState.LIVE_RUNNING
 
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(
+            width = if (isLiveNow) 1.5.dp else 1.dp,
+            color = if (isLiveNow) Color(0xFF16A34A).copy(alpha = 0.7f)
+            else MaterialTheme.colorScheme.outlineVariant
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isLiveNow) 3.dp else 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("express_card_${train.number}")
@@ -215,6 +297,7 @@ private fun ExpressTrainCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            liveStatus?.let { TrainLiveStatusBanner(status = it) }
             // Top Row: Train No + Category + Platform
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.AppTab
 import com.example.ui.components.LiveOnBoardTrackerSheet
+import com.example.ui.components.LiveRunningHighlightBar
 import com.example.ui.components.ReservedAdBannerSlot
 import com.example.ui.components.TransitHeaderBar
 import com.example.ui.components.TwelveTabNavigationBar
@@ -71,6 +72,7 @@ fun IndianTravelTrackerApp(viewModel: TransitViewModel = viewModel()) {
     val mapFocusTarget by viewModel.mapFocusTarget.collectAsStateWithLifecycle()
     val liveOsmAmenities by viewModel.liveOsmAmenities.collectAsStateWithLifecycle()
     val isSirenActive by viewModel.isSirenActive.collectAsStateWithLifecycle()
+    val liveTrainBoard by viewModel.liveTrainBoard.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -122,23 +124,35 @@ fun IndianTravelTrackerApp(viewModel: TransitViewModel = viewModel()) {
                 ReservedAdBannerSlot()
             }
         ) { innerPadding ->
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+                LiveRunningHighlightBar(
+                    snapshot = liveTrainBoard,
+                    onTrackLocalTrain = viewModel::openLocalTrainTracker,
+                    onTrackExpressTrain = viewModel::openExpressTrainTracker
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                ) {
                 Crossfade(
                     targetState = selectedTab,
                     label = "transit_tab_crossfade"
                 ) { tab ->
                     when (tab) {
                         AppTab.LOCAL_TRAINS -> LocalTrainsTab(
+                            liveTrainBoard = liveTrainBoard,
                             alertTrainIds = prefs.dailyAlertTrainIds,
                             onToggleAlert = viewModel::toggleTrainAlert,
                             onOpenOnBoardTracker = viewModel::openLocalTrainTracker
                         )
                         AppTab.EXPRESS_TRAINS -> ExpressTrainsTab(
                             selectedState = prefs.selectedState,
+                            liveTrainBoard = liveTrainBoard,
                             onOpenLiveTracker = viewModel::openExpressTrainTracker
                         )
                         AppTab.METRO_RAIL -> MetroRailTab(
@@ -235,6 +249,7 @@ fun IndianTravelTrackerApp(viewModel: TransitViewModel = viewModel()) {
                             onDeletePost = viewModel::deleteCommunityPostV2
                         )
                     }
+                }
                 }
             }
         }
