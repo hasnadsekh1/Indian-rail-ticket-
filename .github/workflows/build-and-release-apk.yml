@@ -1,0 +1,162 @@
+name: Build & Release Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build Debug APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Prepare debug signing keystore and environment
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              echo "Decoding debug.keystore from debug.keystore.base64..."
+              tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              echo "Generating fallback Android debug.keystore..."
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            touch .env
+          fi
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          fi
+
+      - name: Detect Gradle version
+        id: gradle-ver
+        run: |
+          VER=""
+          if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            VER=$(grep -oE 'gradle-[0-9]+(\.[0-9]+)+' gradle/wrapper/gradle-wrapper.properties | head -n 1 | sed 's/^gradle-//')
+          fi
+          VER="${VER:-9.3.1}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Using Gradle version: $VER"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradle-ver.outputs.version }}
+
+      - name: Compile installable debug APK
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Locate and verify generated debug APK
+        id: apk-info
+        run: |
+          APK_PATH=$(find app/build/outputs/apk/debug -maxdepth 2 -name "*.apk" -type f | head -n 1)
+          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
+            echo "Error: No debug APK found under app/build/outputs/apk/debug"
+            exit 1
+          fi
+
+          mkdir -p release-output
+          cp "$APK_PATH" release-output/app-debug.apk
+
+          APK_SIZE=$(du -h release-output/app-debug.apk | cut -f1)
+          APK_SHA256=$(sha256sum release-output/app-debug.apk | awk '{print $1}')
+
+          echo "path=release-output/app-debug.apk" >> "$GITHUB_OUTPUT"
+          echo "source_name=$(basename "$APK_PATH")" >> "$GITHUB_OUTPUT"
+          echo "size=$APK_SIZE" >> "$GITHUB_OUTPUT"
+          echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "Verified APK: $APK_PATH ($APK_SIZE)"
+
+      - name: Upload debug APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: ${{ steps.apk-info.outputs.path }}
+          if-no-files-found: error
+
+      - name: Publish rolling GitHub Release with permanent APK URL
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/latest/download/app-debug.apk"
+          BUILD_TIME=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+
+          cat <<EOF > release-notes.md
+          ## Installable Android Debug APK
+
+          **Permanent Direct Download URL:**
+          ${DOWNLOAD_URL}
+
+          - **File:** \`app-debug.apk\`
+          - **Size:** ${{ steps.apk-info.outputs.size }}
+          - **Commit:** \`${{ github.sha }}\`
+          - **Built At:** ${BUILD_TIME}
+          - **SHA-256:** \`${{ steps.apk-info.outputs.sha256 }}\`
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.apk-info.outputs.path }}" --clobber
+            gh release edit "$TAG" \
+              --title "Latest Debug APK" \
+              --notes-file release-notes.md \
+              --target "${{ github.sha }}" \
+              --latest
+          else
+            gh release create "$TAG" "${{ steps.apk-info.outputs.path }}" \
+              --title "Latest Debug APK" \
+              --notes-file release-notes.md \
+              --target "${{ github.sha }}" \
+              --latest
+          fi
+
+          echo "### Permanent Direct APK Download URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Download APK:** ${DOWNLOAD_URL}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **APK Size:** ${{ steps.apk-info.outputs.size }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **SHA-256:** \`${{ steps.apk-info.outputs.sha256 }}\`" >> "$GITHUB_STEP_SUMMARY"
